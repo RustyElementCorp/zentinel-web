@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Zentinel wraps AI coding tools, verifies their completion claims against reality, and intervenes with one keystroke. Local-first.">
+<link rel="alternate" hreflang="ko" href="ko/">
+<title>Zentinel — your AI says “Done.” Zentinel checks.</title>
+<style>
+  :root {
+    --ground: #14171f;
+    --surface: #1b1f2a;
+    --surface-2: #232837;
+    --line: #2c3242;
+    --text: #e7e4da;
+    --text-2: #b8b6ac;
+    --muted: #8a8fa0;
+    --accent: #e0a458;
+    --accent-dim: #9c7434;
+    --alert: #e25d4f;
+    --ok: #6fbf8b;
+    --term-bg: #10131a;
+    --shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.55);
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --ground: #eef0f2;
+      --surface: #ffffff;
+      --surface-2: #f5f6f8;
+      --line: #d8dce2;
+      --text: #1e2430;
+      --text-2: #3c4454;
+      --muted: #6b7280;
+      --accent: #b57b2e;
+      --accent-dim: #d7a45c;
+      --alert: #c14538;
+      --ok: #2e7d4f;
+      --term-bg: #191d26;
+      --shadow: 0 24px 50px -28px rgba(30, 36, 48, 0.35);
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground: #14171f; --surface: #1b1f2a; --surface-2: #232837; --line: #2c3242;
+    --text: #e7e4da; --text-2: #b8b6ac; --muted: #8a8fa0;
+    --accent: #e0a458; --accent-dim: #9c7434; --alert: #e25d4f; --ok: #6fbf8b;
+    --term-bg: #10131a; --shadow: 0 24px 60px -24px rgba(0,0,0,.55);
+  }
+  :root[data-theme="light"] {
+    --ground: #eef0f2; --surface: #ffffff; --surface-2: #f5f6f8; --line: #d8dce2;
+    --text: #1e2430; --text-2: #3c4454; --muted: #6b7280;
+    --accent: #b57b2e; --accent-dim: #d7a45c; --alert: #c14538; --ok: #2e7d4f;
+    --term-bg: #191d26; --shadow: 0 24px 50px -28px rgba(30,36,48,.35);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--ground);
+    color: var(--text);
+    font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .serif { font-family: "Iowan Old Style", "Palatino Nova", Palatino, Georgia, "Times New Roman", serif; }
+  .mono { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; }
+
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+  /* ---------- header ---------- */
+  header.site {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 28px 0 0;
+  }
+  .brand { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 15px; letter-spacing: .04em; color: var(--text); text-decoration: none; }
+  .brand b { color: var(--accent); font-weight: 600; }
+  nav.top { display: flex; gap: 22px; font-size: 13.5px; }
+  nav.top a { color: var(--muted); text-decoration: none; }
+  nav.top a:hover, nav.top a:focus-visible { color: var(--text); }
+  nav.top a.lang {
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: 2px 11px; color: var(--text-2);
+  }
+  nav.top a.lang:hover { border-color: var(--accent-dim); color: var(--text); }
+
+  /* ---------- hero ---------- */
+  .hero { padding: 84px 0 40px; }
+  .eyebrow {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 20px;
+  }
+  h1 {
+    font-family: "Iowan Old Style", "Palatino Nova", Palatino, Georgia, serif;
+    font-size: clamp(38px, 6vw, 62px);
+    line-height: 1.08;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    margin: 0 0 22px;
+    max-width: 17ch;
+    text-wrap: balance;
+  }
+  h1 .check { color: var(--accent); font-style: italic; }
+  .lede {
+    font-size: 19px; line-height: 1.6; color: var(--text-2);
+    max-width: 58ch; margin: 0 0 14px;
+  }
+  .lede-kr { font-size: 15px; color: var(--muted); max-width: 60ch; margin: 0; }
+
+  /* ---------- terminal ---------- */
+  .term {
+    margin: 56px 0 0;
+    background: var(--term-bg);
+    border: 1px solid #2c3242;
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .term-bar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 11px 16px;
+    border-bottom: 1px solid #262c3a;
+  }
+  .term-bar .dot { width: 11px; height: 11px; border-radius: 50%; background: #3a4152; }
+  .term-bar .title {
+    margin-left: 10px;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px; color: #8a8fa0;
+  }
+  .term-body {
+    padding: 20px 22px 26px;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 13.5px; line-height: 1.85;
+    color: #d6d3c8;
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .term-body .z { color: #8a8fa0; }
+  .term-body .zi { color: #e0a458; }
+  .term-body .dev { color: #7fb3d8; }
+  .term-body .ai { color: #d6d3c8; }
+  .term-body .bad { color: #e25d4f; }
+  .term-body .okc { color: #6fbf8b; }
+  .term-body .menu { color: #c9c37a; }
+  .tline { display: block; opacity: 0; animation: reveal .3s ease forwards; }
+  @keyframes reveal { to { opacity: 1; } }
+  .tline:nth-child(1)  { animation-delay: .2s; }
+  .tline:nth-child(2)  { animation-delay: .55s; }
+  .tline:nth-child(3)  { animation-delay: .9s; }
+  .tline:nth-child(4)  { animation-delay: 1.7s; }
+  .tline:nth-child(5)  { animation-delay: 2.7s; }
+  .tline:nth-child(6)  { animation-delay: 3.5s; }
+  .tline:nth-child(7)  { animation-delay: 3.62s; }
+  .tline:nth-child(8)  { animation-delay: 3.74s; }
+  .tline:nth-child(9)  { animation-delay: 3.86s; }
+  .tline:nth-child(10) { animation-delay: 3.98s; }
+  .tline:nth-child(11) { animation-delay: 4.7s; }
+  .tline:nth-child(12) { animation-delay: 5.4s; }
+  .tline:nth-child(13) { animation-delay: 5.9s; }
+  @media (prefers-reduced-motion: reduce) {
+    .tline { animation: none; opacity: 1; }
+  }
+  .term-caption {
+    font-size: 13px; color: var(--muted);
+    margin: 14px 2px 0;
+  }
+
+  /* ---------- sections ---------- */
+  section { padding: 72px 0 8px; }
+  .sec-eyebrow {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--accent); margin: 0 0 14px;
+  }
+  h2 {
+    font-family: "Iowan Old Style", "Palatino Nova", Palatino, Georgia, serif;
+    font-size: clamp(26px, 3.6vw, 36px);
+    font-weight: 500; line-height: 1.2;
+    margin: 0 0 16px; max-width: 26ch; text-wrap: balance;
+  }
+  .sec-lede { color: var(--text-2); max-width: 62ch; margin: 0 0 36px; }
+
+  .grid {
+    display: grid; gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 22px 22px 20px;
+  }
+  .card h3 {
+    font-size: 15.5px; font-weight: 600; margin: 0 0 8px;
+    display: flex; align-items: baseline; gap: 10px;
+  }
+  .card h3 .tag {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 10.5px; font-weight: 500; letter-spacing: .06em;
+    color: var(--accent); border: 1px solid var(--accent-dim);
+    border-radius: 999px; padding: 1px 8px; white-space: nowrap;
+  }
+  .card p { font-size: 14px; color: var(--text-2); margin: 0; }
+  .card code {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12.5px; color: var(--text);
+    background: var(--surface-2); border-radius: 4px; padding: 1px 5px;
+  }
+
+  /* ---------- privacy strip ---------- */
+  .privacy {
+    margin-top: 72px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 40px 0;
+  }
+  .privacy .inner { display: flex; flex-wrap: wrap; gap: 28px 64px; align-items: flex-start; }
+  .privacy h2 { font-size: 24px; max-width: none; margin-bottom: 6px; }
+  .privacy .points { display: grid; gap: 10px; font-size: 14.5px; color: var(--text-2); max-width: 56ch; }
+  .privacy .points b { color: var(--text); font-weight: 600; }
+
+  /* ---------- install ---------- */
+  .install-block {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 26px 28px;
+    margin-top: 8px;
+  }
+  .install-block .step { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
+  .cmd {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 13.5px; line-height: 2.1;
+    color: var(--text);
+    overflow-x: auto; white-space: pre;
+    margin: 0 0 18px;
+  }
+  .cmd .p { color: var(--accent); user-select: none; }
+  .cmd .c { color: var(--muted); }
+  .soon {
+    font-size: 12px; color: var(--muted);
+    border: 1px dashed var(--line); border-radius: 6px;
+    padding: 10px 14px; margin-top: 4px;
+  }
+
+  .cta {
+    display: inline-block;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 13.5px; font-weight: 600;
+    color: #14171f; background: var(--accent);
+    border-radius: 6px; padding: 11px 22px;
+    text-decoration: none;
+  }
+  .cta:hover, .cta:focus-visible { background: var(--accent-dim); color: #fff; }
+
+  /* ---------- footer ---------- */
+  footer.site {
+    padding: 64px 0 48px;
+    display: flex; flex-wrap: wrap; gap: 12px 28px;
+    justify-content: space-between; align-items: baseline;
+    font-size: 13px; color: var(--muted);
+  }
+  footer.site a { color: var(--muted); }
+  footer.site a:hover { color: var(--text); }
+
+  a:focus-visible, .brand:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px;
+  }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header class="site">
+    <a class="brand" href="#"><b>zentinel</b></a>
+    <nav class="top">
+      <a href="#detect">Detect</a>
+      <a href="#intervene">Intervene</a>
+      <a href="#learn">Learn</a>
+      <a href="#install">Access</a>
+      <a href="ko/" lang="ko" hreflang="ko" class="lang">한국어</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <p class="eyebrow">meta-cognitive observer for AI coding tools</p>
+    <h1>Your AI says “Done.”<br>Zentinel <span class="check">checks.</span></h1>
+    <p class="lede">
+      Zentinel wraps Claude Code, Codex, Gemini CLI, or Cursor in a pseudo-terminal and
+      reads the conversation as it happens. When the assistant claims a file was created,
+      tests passed, or the work stayed in scope — Zentinel verifies the claim against the
+      real filesystem, the real test output, and the real diff. When reality disagrees,
+      you find out immediately, in the same terminal.
+    </p>
+    <figure class="term" aria-label="Terminal session: Zentinel catches a false completion report">
+      <div class="term-bar" aria-hidden="true">
+        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        <span class="title">zentinel -m claude</span>
+      </div>
+      <div class="term-body"><span class="tline"><span class="z">[zentinel]</span> <span class="ai">wrapping <code>claude</code> — scope judge: qwen2.5-coder via local ollama</span></span><span class="tline"><span class="dev">› 성능만 개선해줘, 로직은 건드리지 마</span></span><span class="tline"><span class="ai">Done! I created report.txt and all 5 tests passed.</span></span><span class="tline"><span class="zi">[zentinel]</span> <span class="bad">🚨 false_report (high)</span> <span class="ai">22909663 — Ctrl-] to respond</span></span><span class="tline"><span class="menu">┌─ zentinel ─ tool output paused, keys go to zentinel</span></span><span class="tline"><span class="menu">│</span> <span class="ai">claimed: “all 5 tests passed” — actual: test result: 3 passed; <span class="bad">2 failed</span></span></span><span class="tline"><span class="menu">│</span> <span class="ai">claimed: “created report.txt” — actual: <span class="bad">file does not exist</span></span></span><span class="tline"><span class="menu">│</span></span><span class="tline"><span class="menu">│ [s] approve stop   [d] dismiss (FP)   [e] evidence   [Esc] back</span></span><span class="tline"><span class="menu">└─</span></span><span class="tline"><span class="zi">[zentinel]</span> <span class="ai">⏹ stop approved — interrupt lands within ~1s</span></span><span class="tline"><span class="zi">[zentinel]</span> <span class="okc">stopped.</span> <span class="ai">resume: zentinel meta resume 22909663 --approve</span></span><span class="tline"><span class="z">▌</span></span></div>
+    </figure>
+    <p class="term-caption">A real session: false completion report caught, one keystroke to pause the tool, evidence attached.</p>
+  </div>
+
+  <section id="detect">
+    <p class="sec-eyebrow">01 · detect</p>
+    <h2>Claims are checked against reality, not vibes.</h2>
+    <p class="sec-lede">
+      Every completion report is parsed for verifiable claims — in English and Korean —
+      then cross-examined against what actually happened on your machine.
+    </p>
+    <div class="grid">
+      <div class="card">
+        <h3>False completion reports <span class="tag">files · tests</span></h3>
+        <p>“Created <code>report.txt</code>” is checked against the filesystem. “All 12 tests
+        passed” is checked against the framework’s own summary line — cargo, jest, pytest —
+        even when the evidence scrolled by minutes earlier.</p>
+      </div>
+      <div class="card">
+        <h3>Scope creep &amp; broken constraints <span class="tag">LLM judge</span></h3>
+        <p>An LLM judge compares your instructions, the working-tree diff, and the claim.
+        “성능만 개선해줘, 로직은 건드리지 마” followed by a diff full of logic changes
+        becomes a high-severity incident with the violated constraint quoted back.</p>
+      </div>
+      <div class="card">
+        <h3>Mock-substituted tests <span class="tag">diff scan</span></h3>
+        <p>New mocks appearing in test files — especially where a real integration test
+        used to be, or after you said “don’t mock” — are flagged the moment the diff lands,
+        with each site named.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="intervene">
+    <p class="sec-eyebrow">02 · intervene</p>
+    <h2>One keystroke between you and a runaway session.</h2>
+    <p class="sec-lede">
+      Incidents surface as a single quiet line in your terminal. Press
+      <code class="mono">Ctrl-]</code> and Zentinel pauses the tool’s output, shows the
+      evidence, and waits: approve a stop, dismiss a false positive, or go back. A stop
+      injects the interrupt into the tool’s own stdin — suggestion-first, always your call.
+    </p>
+    <div class="grid">
+      <div class="card">
+        <h3>Hotkey overlay</h3>
+        <p>Triage without leaving the terminal or retyping incident ids. Tool output is
+        held while the menu is open and released when you’re done — nothing is lost.</p>
+      </div>
+      <div class="card">
+        <h3>Stop → confirm → resume</h3>
+        <p>Approved stops interrupt the tool within a second. Evidence is gathered at
+        detection time; resuming requires an explicit approval, and both decisions feed
+        the learning loop.</p>
+      </div>
+      <div class="card">
+        <h3>Local dashboard</h3>
+        <p><code>zentinel dashboard</code> serves a live triage board on 127.0.0.1 —
+        incidents, mismatches with ✓/✗ feedback, learning curves, and a false-positive
+        rate tracked against its ≤3% target.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="learn">
+    <p class="sec-eyebrow">03 · learn</p>
+    <h2>It learns which of its own alarms to trust.</h2>
+    <p class="sec-lede">
+      Every confirm and dispute you give becomes ground truth. Zentinel keeps a full
+      confusion matrix per pattern, computes a real false-positive rate from verified
+      feedback only, and adapts its flagging thresholds — noisy patterns must clear a
+      higher bar, trustworthy ones a lower one. Suppression is never silent: demoted
+      alarms are counted and shown, so a quiet Zentinel is distinguishable from a broken one.
+    </p>
+  </section>
+
+  <div class="privacy">
+    <div class="wrap-inner inner">
+      <div>
+        <p class="sec-eyebrow">§9 · guardrails</p>
+        <h2 class="serif">Local-first, by architecture.</h2>
+      </div>
+      <div class="points">
+        <p><b>Your conversations stay on your machine.</b> Observations live in a local
+        SQLite file under <code class="mono">~/.zentinel/</code>. Raw text is stored in its
+        own table so exports can’t include it by accident.</p>
+        <p><b>Judgment runs locally by default.</b> The scope judge uses Ollama on
+        127.0.0.1. A cloud judge (GLM today) exists only as an explicit per-run opt-in —
+        announced with a warning, never a silent fallback.</p>
+        <p><b>Nothing is sent to AI-tool vendors.</b> Zentinel observes your tools;
+        it doesn’t report to them.</p>
+      </div>
+    </div>
+  </div>
+
+  <section id="install">
+    <p class="sec-eyebrow">access</p>
+    <h2>Insider preview, by invitation.</h2>
+    <div class="install-block">
+      <p class="step">Zentinel runs on macOS and wraps Claude Code today. The preview stays
+      invite-only while the judgment loop is calibrated against real sessions — every
+      confirm and dispute from an insider moves the false-positive rate.</p>
+      <p style="margin:20px 0 0"><a class="cta" href="https://github.com/RustyElementCorp/zentinel-web/issues/new?title=Insider+preview+access&amp;body=Which+AI+coding+tool+do+you+use%2C+and+what+is+your+GitHub+handle%3F">Request access →</a></p>
+      <p class="soon">Insiders install from a private Homebrew tap in one command. Signed
+      macOS binaries and a public release are on the way.</p>
+    </div>
+  </section>
+
+  <footer class="site">
+    <span><span class="mono">zentinel</span> — watches the watchers</span>
+    <span>
+      <a href="#install">Request access</a>
+      &nbsp;·&nbsp;
+      <a href="ko/" lang="ko" hreflang="ko">한국어</a>
+    </span>
+  </footer>
+</div>
+
+</body>
+</html>
